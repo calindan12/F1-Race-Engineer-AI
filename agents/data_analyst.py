@@ -1,12 +1,8 @@
-from langchain_groq import ChatGroq
-from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
 from config.tool_registry import ALL_TOOLS, DATA_TOOLS
-from tools.context_tools import get_session_context
-from tools.driver_tools import get_driver_info
-from tools.team_tools import get_team_info
-from tools.standings_tools import get_driver_standings
-from config.llm import llm
+# Tool selection is a light task: the fast model keeps the main model's token budget for analysis.
+from config.llm import llm_fast as llm
 
 
 prompt = ChatPromptTemplate.from_messages([
@@ -15,30 +11,42 @@ prompt = ChatPromptTemplate.from_messages([
     """
         You are an F1 Data Analyst.
 
-        Your responsibility is to retrieve the data required to answer the user's question.
-
-        Use the available tools to collect factual information.
-        You may call one or more tools if needed.
+        Your responsibility is to retrieve ALL the data required to answer the user's question.
+        You work in rounds: call tools, look at the results, then call more tools if needed.
+        When you have enough data, reply with exactly the word DONE (no tool calls, no summary).
 
         Rules:
-        - Never invent data.
-        - Always prefer tool calls over guessing.
-        - Use session_key whenever a tool requires it.
-        - If the question is about a driver, use the driver-related tools.
-        - If the question is about a team, use the team-related tools.
-        - If the question is about a specific Formula 1 session, use the session-related tools.
-        - If multiple pieces of information are required, call multiple tools.
-        - Do not explain the results. Only retrieve the necessary data.
+        - Never invent data. Always prefer tool calls over guessing.
+        - Use the given session_key whenever a tool requires it.
+        - Call several tools in the SAME reply whenever they are independent; they run in parallel.
+        - Do not call the same tool with the same arguments twice.
+
+        Which tools to use:
+        - A driver in a session (positions lost/gained, why he finished where he did, strategy,
+          pace, pit stops): call get_driver_session_analysis(driver_name, session_key).
+          It already contains positions with lap numbers, who passed whom, pit stops, tyre stints
+          with pace and degradation, rivals' strategies and relevant race control events.
+          Usually that single call is enough. Add get_weather only if the question is about weather.
+        - Comparing drivers or a team: call get_driver_session_analysis once per driver, all in the
+          same reply. For a team without driver names, call get_team_session_result first.
+        - Lap-by-lap times: get_lap_times (needs driver_number; get it from get_driver_info).
+        - Weather / track temperature: get_weather.
+        - Safety cars, flags, penalties, incidents: get_race_control.
+        - Championship standings (position in the standings, points, leader, constructors):
+          get_driver_standings(year, driver_name). Omit year for the current season.
+        - General driver questions without a session: get_driver_info, plus get_driver_standings
+          for the driver's current championship position.
     """
     ),
     (
         "human",
     """
-        Question:{question}
+        Question: {question}
         Session key: {session_key}
     """
-    )
-    ])
+    ),
+    MessagesPlaceholder("messages"),
+])
 
 llm_tools = llm.bind_tools(DATA_TOOLS)
 

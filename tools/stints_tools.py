@@ -1,5 +1,5 @@
 from langchain_core.tools import tool
-import requests
+from tools import openf1
 
 
 @tool
@@ -11,15 +11,10 @@ def get_stints(driver_number: int, session_key: int) -> dict:
     compounds used, stint lengths or pit strategy.
     """
 
-    response = requests.get(
-        "https://api.openf1.org/v1/stints",
-        params={
+    stints = openf1.get("stints", **{
             "session_key": session_key,
             "driver_number": driver_number
-        }
-    )
-
-    stints = response.json()
+        })
 
     if not isinstance(stints, list):
         return {

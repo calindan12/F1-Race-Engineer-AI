@@ -1,5 +1,5 @@
 from langchain_core.tools import tool
-import requests
+from tools import openf1
 
 
 @tool
@@ -11,15 +11,10 @@ def get_pit_stops(driver_number: int, session_key: int) -> dict:
     pit stop timing or pit stop duration.
     """
 
-    response = requests.get(
-        "https://api.openf1.org/v1/pit",
-        params={
+    pitstops = openf1.get("pit", **{
             "session_key": session_key,
             "driver_number": driver_number
-        }
-    )
-
-    pitstops = response.json()
+        })
 
     if not isinstance(pitstops, list):
         return {

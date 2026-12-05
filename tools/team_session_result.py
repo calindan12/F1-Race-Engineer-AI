@@ -1,5 +1,5 @@
 from langchain_core.tools import tool
-import requests
+from tools import openf1
 
 
 @tool
@@ -8,25 +8,19 @@ def get_team_session_result(team_name: str, session_key: int) -> dict:
     from an F1 team in a specific session (Qualifying, Sprint, Race).
     Use this tool when the user asks how a team performed in a session."""
 
-    drivers = requests.get(
-        "https://api.openf1.org/v1/drivers",
-        params={
+    drivers = openf1.get("drivers", **{
             "session_key": session_key,
             "team_name": team_name
-        }
-    ).json()
+        })
 
     if not drivers:
         return {
             "error": f"No drivers found for team '{team_name}' in session {session_key}"
         }
 
-    session_results = requests.get(
-        "https://api.openf1.org/v1/session_result",
-        params={
+    session_results = openf1.get("session_result", **{
             "session_key": session_key
-        }
-    ).json()
+        })
 
     results_by_driver = {
         result["driver_number"]: result

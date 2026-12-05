@@ -1,5 +1,5 @@
 from langchain_core.tools import tool
-import requests
+from tools import openf1
 
 @tool
 def get_session_context(country_name:str , session_name:str, year:int)->dict:
@@ -21,15 +21,11 @@ def get_session_context(country_name:str , session_name:str, year:int)->dict:
     Do not pass the Grand Prix name as session_name.
     If the user does not specify the session type, use "Race".
     """
-    response = requests.get(
-        "https://api.openf1.org/v1/sessions",
-        params={
+    sessions = openf1.get("sessions", **{
             "country_name": country_name,
             "session_name": session_name,
             "year": year
-        }
-    )
-    sessions = response.json()
+        })
     
     if not isinstance(sessions, list):
         return {
@@ -41,9 +37,6 @@ def get_session_context(country_name:str , session_name:str, year:int)->dict:
             "error": "No session found."
         }
 
-    print(type(sessions))
-    print(sessions)
-
     for session in sessions:
         if country_name.lower() in session["country_name"].lower() and session_name.lower() in session["session_name"].lower() and session["year"] == year:
             return {
@@ -54,3 +47,7 @@ def get_session_context(country_name:str , session_name:str, year:int)->dict:
                 "session_name": session["session_name"],
                 "year": session["year"]
             }
+
+    return {
+        "error": f"No {session_name} session found for {country_name} {year}."
+    }

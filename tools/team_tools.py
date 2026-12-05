@@ -1,17 +1,12 @@
 from langchain_core.tools import tool
-import requests
+from tools import openf1
 
 @tool
 def get_team_info(team_name:str , session_key:int)->dict:
     """Returns information about an F1 team and the drivers of the team"""
-    response = requests.get(
-        "https://api.openf1.org/v1/drivers",
-        params={
+    drivers = openf1.get("drivers", **{
             "session_key": session_key
-        }
-    )
-
-    drivers = response.json()
+        })
     team_drivers = []
 
     for driver in drivers:

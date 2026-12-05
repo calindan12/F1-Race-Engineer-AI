@@ -41,9 +41,15 @@ builder.add_conditional_edges(
     }
 )
 
-builder.add_edge("context", "data_analyst")
-
-builder.add_edge("data_analyst", "strategy_analyst")
+# If the session could not be found, context_node already wrote a report: stop there.
+builder.add_conditional_edges(
+    "context",
+    lambda state: "end" if state.get("report") else "data_analyst",
+    {
+        "end": END,
+        "data_analyst": "data_analyst"
+    }
+)
 
 builder.add_conditional_edges(
     "data_analyst",
@@ -55,9 +61,6 @@ builder.add_conditional_edges(
 )
 
 builder.add_edge("strategy_analyst", "race_engineer")
-builder.add_edge("race_engineer", END)
-
-
 builder.add_edge("race_engineer", END)
 
 graph = builder.compile()

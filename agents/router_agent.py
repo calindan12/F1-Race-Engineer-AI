@@ -1,5 +1,5 @@
 from langchain_core.prompts import ChatPromptTemplate
-from config.llm import llm
+from config.llm import llm_fast as llm
 from langchain_core.output_parsers import StrOutputParser
 
 prompt = ChatPromptTemplate.from_messages([(

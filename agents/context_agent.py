@@ -4,7 +4,7 @@ from config.tool_registry import CONTEXT_TOOLS
 from tools.driver_tools import get_driver_info
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
-from config.llm import llm
+from config.llm import llm_fast as llm
 
 
 load_dotenv()
